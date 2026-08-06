@@ -1,0 +1,6 @@
+{
+  "name": "DukanFlow - Shop Management Platform",
+  "description": "Multi-tenant shop management system for inventory, products, sales, movements, and role-based access control.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
