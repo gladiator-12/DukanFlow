@@ -265,6 +265,11 @@ DELIMITER ;
 
 -- Sample Shop Owners & Employees (Password is 'password123')
 -- NOTE: The bcrypt hash below is a VALID hash for 'password123'
+
+INSERT INTO `shops` (`id`, `owner_id`, `name`, `currency`) VALUES
+('shop-001', NULL, 'متجر البركة - Matjar Al Baraka', 'MAD'),
+('shop-002', NULL, 'إلكترو سوس - Électro Souss', 'MAD');
+
 INSERT INTO `users` (`id`, `shop_id`, `full_name`, `email`, `password_hash`, `role`) VALUES
 ('usr-admin-001', NULL, 'مدير المنصة الرئيسي (Super Admin)', 'admin@dukanflow.com', '$2b$10$0T0UQ1uZzgMDW2IwcTQkYugcPcDSHP6S/I.K5hmCOxlMYJDKRdeF6', 'admin'),
 ('usr-owner-001', 'shop-001', 'Amine Al-Fassi', 'owner@baraka.ma', '$2b$10$0T0UQ1uZzgMDW2IwcTQkYugcPcDSHP6S/I.K5hmCOxlMYJDKRdeF6', 'owner'),
@@ -272,9 +277,8 @@ INSERT INTO `users` (`id`, `shop_id`, `full_name`, `email`, `password_hash`, `ro
 ('usr-owner-002', 'shop-002', 'Khadija Souss', 'owner@electrosouss.ma', '$2b$10$0T0UQ1uZzgMDW2IwcTQkYugcPcDSHP6S/I.K5hmCOxlMYJDKRdeF6', 'owner'),
 ('usr-emp-002', 'shop-002', 'Hassan Benchekroun', 'employee@electrosouss.ma', '$2b$10$0T0UQ1uZzgMDW2IwcTQkYugcPcDSHP6S/I.K5hmCOxlMYJDKRdeF6', 'employee');
 
-INSERT INTO `shops` (`id`, `owner_id`, `name`, `currency`) VALUES
-('shop-001', 'usr-owner-001', 'متجر البركة - Matjar Al Baraka', 'MAD'),
-('shop-002', 'usr-owner-002', 'إلكترو سوس - Électro Souss', 'MAD');
+UPDATE `shops` SET `owner_id`='usr-owner-001' WHERE `id`='shop-001';
+UPDATE `shops` SET `owner_id`='usr-owner-002' WHERE `id`='shop-002';
 
 -- NOTE: The per-shop databases (dukanflow_shop_shop-001, etc.)
 -- are created automatically by the application when:
