@@ -112,8 +112,28 @@ app.get('/api/me', authMiddleware, (req: AuthenticatedRequest, res: Response) =>
 });
 
 // 4. LOGOUT
-app.post('/api/logout', authMiddleware, (req: AuthenticatedRequest, res: Response) => {
-  res.json({ success: true, message: 'Logged out successfully.' });
+app.post('/api/logout', authMiddleware, async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const authHeader = req.headers.authorization;
+    const token =
+      authHeader && authHeader.startsWith('Bearer ')
+        ? authHeader.split(' ')[1]
+        : (req.query.token as string);
+
+    if (token) {
+      await db.logout(token);
+    }
+
+    res.json({
+      success: true,
+      message: 'Logged out successfully.'
+    });
+  } catch (err: any) {
+    console.error('🔥 Logout exception:', err);
+    res.status(500).json({
+      error: err.message || 'Logout failed.'
+    });
+  }
 });
 
 // ==========================================
@@ -181,14 +201,14 @@ app.delete('/api/admin/shops/:id', authMiddleware, adminOnlyMiddleware, async (r
 });
 
 // ADMIN SWITCH TO OWNER SESSION (FOR INSPECTION / ASSISTANCE)
-app.post('/api/admin/switch-owner', authMiddleware, adminOnlyMiddleware, (req: AuthenticatedRequest, res: Response) => {
+app.post('/api/admin/switch-owner', authMiddleware, adminOnlyMiddleware, async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { owner_user_id } = req.body;
     if (!owner_user_id) {
       return res.status(400).json({ error: 'يرجى تحديد معرف صاحب المحل.' });
     }
 
-    const result = db.adminSwitchToOwnerSession(owner_user_id);
+    const result = await db.adminSwitchToOwnerSession(owner_user_id);
     res.json(result);
   } catch (err: any) {
     res.status(400).json({ error: err.message });

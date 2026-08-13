@@ -1,5 +1,20 @@
 import bcrypt from 'bcryptjs';
-import { User, Shop, Category, Product, InventoryMovement, DashboardStats, MovementType, ProductStatus, Sale, SaleItem, PaymentMethod, SaleStatus } from './types';
+import { randomBytes } from 'crypto';
+import {
+  User,
+  Shop,
+  Category,
+  Product,
+  InventoryMovement,
+  DashboardStats,
+  MovementType,
+  ProductStatus,
+  Sale,
+  SaleItem,
+  PaymentMethod,
+  SaleStatus
+} from './types';
+
 import { pool } from "./database/connection";
 import { shopDatabaseManager } from "./database/shopDatabaseManager";
 
@@ -24,19 +39,32 @@ console.log("✅ LOADED src/db.ts (Per-Shop Database Architecture)");
 // =============================================================
 class Database {
   shopInvoiceSequences: Map<string, number> = new Map();
-  sessions: Map<string, { userId: string; expiresAt: number }> = new Map();
 
   constructor() {
-    // All data is stored in the MySQL database (LAMPP server)
-    console.log("🗄️ Database layer initialized — all data sourced from MySQL (LAMPP)");
+    console.log("🗄️ Database layer initialized — all data sourced from MySQL");
   }
 
-  private getNextInvoiceNumber(shopId: string): string {
+private getNextInvoiceNumber(shopId: string): string {
     const year = new Date().getFullYear();
     const currentSeq = (this.shopInvoiceSequences.get(shopId) || 0) + 1;
     this.shopInvoiceSequences.set(shopId, currentSeq);
     const padded = String(currentSeq).padStart(5, '0');
     return `INV-${year}-${padded}`;
+  }
+
+  private async createSession(userId: string): Promise<string> {
+    const token = `tok-${randomBytes(32).toString('hex')}`;
+    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+
+    await pool.query(
+      `
+      INSERT INTO sessions (token, user_id, expires_at)
+      VALUES (?, ?, ?)
+      `,
+      [token, userId, expiresAt]
+    );
+
+    return token;
   }
 
   // --- AUTH METHODS ---
@@ -75,12 +103,7 @@ class Database {
 
     const user = dbUser;
 
-    const token = generateId("tok");
-
-    this.sessions.set(token, {
-      userId: user.id,
-      expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000,
-    });
+    const token = await this.createSession(user.id);
 
     console.log("✅ Login successful");
 
@@ -227,26 +250,32 @@ class Database {
       throw err;
     }
 
-    const token = generateId('tok');
-    this.sessions.set(token, {
-      userId,
-      expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000,
-    });
+    const token = await this.createSession(userId);
 
     return { user: this.sanitizeUser(newUser), shop: newShop, token };
   }
 
   async getUserByToken(token: string): Promise<{ user: User; shop: Shop } | null> {
-    const session = this.sessions.get(token);
+    const [sessionRows] = await pool.query(
+      `
+      SELECT user_id
+      FROM sessions
+      WHERE token = ?
+        AND expires_at > NOW()
+      LIMIT 1
+      `,
+      [token]
+    );
 
-    if (!session) return null;
+    const sessions = sessionRows as any[];
 
-    if (session.expiresAt < Date.now()) {
-      this.sessions.delete(token);
+    if (sessions.length === 0) {
       return null;
     }
 
-    // Query user from MySQL database (LAMPP)
+    const userId = sessions[0].user_id;
+
+    // Query user from MySQL database
     const [userRows] = await pool.query(
       `
       SELECT *
@@ -254,7 +283,7 @@ class Database {
       WHERE id = ?
       LIMIT 1
       `,
-      [session.userId]
+      [userId]
     );
 
     const users = userRows as any[];
@@ -306,6 +335,13 @@ class Database {
       user: this.sanitizeUser(user),
       shop,
     };
+  }
+
+  async logout(token: string): Promise<void> {
+    await pool.query(
+      `DELETE FROM sessions WHERE token = ?`,
+      [token]
+    );
   }
 
   private sanitizeUser(user: User): User {
@@ -1392,11 +1428,7 @@ class Database {
 
     const shop = shops[0];
 
-    const token = generateId('tok');
-    this.sessions.set(token, {
-      userId: user.id,
-      expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000,
-    });
+    const token = await this.createSession(user.id);
 
     return { user: this.sanitizeUser(user), shop, token };
   }

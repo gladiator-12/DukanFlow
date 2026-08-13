@@ -1,15 +1,20 @@
 import { pool } from "./connection";
 
 async function test() {
-    try {
-        const connection = await pool.getConnection();
+  try {
+    const connection = await pool.getConnection();
 
-        console.log("✅ Connected to MySQL!");
+    const [rows] = await connection.query("SELECT 1 AS connected");
 
-        connection.release();
-    } catch (err) {
-        console.error(err);
-    }
+    console.log("✅ Connected to MySQL!");
+    console.log("Database test:", rows);
+
+    connection.release();
+    await pool.end();
+  } catch (err) {
+    console.error("❌ MySQL connection failed:");
+    console.error(err);
+  }
 }
 
 test();
