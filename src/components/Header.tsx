@@ -63,22 +63,29 @@ export const Header: React.FC<HeaderProps> = ({
     };
   }, [mobileMenuOpen]);
 
+  // Platform owner (admin) sees only the "Manage Stores & Owners" page.
+  // All other shop management items (Add Product, Category, Activity Log, etc.)
+  // are exclusive to logged-in shop owners/employees.
   const navTabs = [
     ...(user.role === 'admin'
       ? [{ id: 'admin', label: `👑 ${t('admin_platform')}` }]
       : []),
-    ...(user.role === 'admin' || user.role === 'owner'
-      ? [{ id: 'dashboard', label: t('dashboard') }]
-      : []),
-    { id: 'pos', label: `🛍️ ${t('pos')}` },
-    { id: 'products', label: t('products') },
-    { id: 'sales_history', label: `🧾 ${t('sales_history')}` },
-    { id: 'movements', label: t('movements') },
-    ...(user.role === 'admin' || user.role === 'owner'
-      ? [{ id: 'categories', label: t('categories') }]
-      : []),
-    ...(user.role === 'admin' || user.role === 'owner'
-      ? [{ id: 'staff', label: t('staff') }]
+    ...(user.role !== 'admin'
+      ? [
+          ...(user.role === 'admin' || user.role === 'owner'
+            ? [{ id: 'dashboard', label: t('dashboard') }]
+            : []),
+          { id: 'pos', label: `🛍️ ${t('pos')}` },
+          { id: 'products', label: t('products') },
+          { id: 'sales_history', label: `🧾 ${t('sales_history')}` },
+          { id: 'movements', label: t('movements') },
+          ...(user.role === 'admin' || user.role === 'owner'
+            ? [{ id: 'categories', label: t('categories') }]
+            : []),
+          ...(user.role === 'admin' || user.role === 'owner'
+            ? [{ id: 'staff', label: t('staff') }]
+            : []),
+        ]
       : []),
   ];
 
@@ -174,25 +181,29 @@ export const Header: React.FC<HeaderProps> = ({
               <span className="hidden xl:inline">{isOnline ? t('online_status') : t('offline_status')}</span>
             </div>
 
-            {/* Barcode Camera Scanner */}
-            <button
-              onClick={onOpenScanner}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold border border-slate-200 transition"
-              title={t('scan_barcode')}
-            >
-              <Barcode className="w-4 h-4 text-indigo-600" />
-              <span className="hidden xl:inline">{t('scan_barcode')}</span>
-            </button>
+            {/* Barcode Camera Scanner — hidden for platform admin */}
+            {user.role !== 'admin' && (
+              <button
+                onClick={onOpenScanner}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold border border-slate-200 transition"
+                title={t('scan_barcode')}
+              >
+                <Barcode className="w-4 h-4 text-indigo-600" />
+                <span className="hidden xl:inline">{t('scan_barcode')}</span>
+              </button>
+            )}
 
-            {/* SQL Schema Inspector Button */}
-            <button
-              onClick={onOpenSchema}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold border border-slate-200 transition"
-              title={t('schema_view')}
-            >
-              <Database className="w-4 h-4 text-indigo-600" />
-              <span className="hidden xl:inline">SQL Schema</span>
-            </button>
+            {/* SQL Schema Inspector Button — hidden for platform admin */}
+            {user.role !== 'admin' && (
+              <button
+                onClick={onOpenSchema}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold border border-slate-200 transition"
+                title={t('schema_view')}
+              >
+                <Database className="w-4 h-4 text-indigo-600" />
+                <span className="hidden xl:inline">SQL Schema</span>
+              </button>
+            )}
 
             {/* Language Switcher */}
             <LanguageToggle />
@@ -217,50 +228,52 @@ export const Header: React.FC<HeaderProps> = ({
               isOnline ? 'bg-emerald-500' : 'bg-slate-400 animate-pulse'
             }`} title={isOnline ? t('online_status') : t('offline_status')} />
 
-            {/* Mobile Tools Dropdown */}
-            <div className="relative">
-              <button
-                onClick={() => setMobileToolsOpen(!mobileToolsOpen)}
-                className="inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition active:scale-95"
-                aria-label="Tools"
-              >
-                <ChevronDown className={`w-4 h-4 transition-transform ${mobileToolsOpen ? 'rotate-180' : ''}`} />
-              </button>
+            {/* Mobile Tools Dropdown — hidden for platform admin */}
+            {user.role !== 'admin' && (
+              <div className="relative">
+                <button
+                  onClick={() => setMobileToolsOpen(!mobileToolsOpen)}
+                  className="inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition active:scale-95"
+                  aria-label="Tools"
+                >
+                  <ChevronDown className={`w-4 h-4 transition-transform ${mobileToolsOpen ? 'rotate-180' : ''}`} />
+                </button>
 
-              {/* Mobile Tools Dropdown Menu */}
-              {mobileToolsOpen && (
-                <div className="absolute end-0 top-full mt-2 w-52 bg-white rounded-2xl shadow-xl border border-slate-200 py-2 z-50">
-                  <button
-                    onClick={() => {
-                      onOpenScanner();
-                      setMobileToolsOpen(false);
-                    }}
-                    className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 transition"
-                  >
-                    <Barcode className="w-4 h-4 text-indigo-600" />
-                    {t('scan_barcode')}
-                  </button>
-                  <button
-                    onClick={() => {
-                      onOpenSchema();
-                      setMobileToolsOpen(false);
-                    }}
-                    className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 transition"
-                  >
-                    <Database className="w-4 h-4 text-indigo-600" />
-                    SQL Schema
-                  </button>
-                  <div className="border-t border-slate-100 my-1.5" />
-                  <div className="px-4 py-2 flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-slate-500 flex items-center gap-1.5">
-                      <Globe className="w-3.5 h-3.5 text-slate-400" />
-                      Language
-                    </span>
-                    <LanguageToggle compact />
+                {/* Mobile Tools Dropdown Menu */}
+                {mobileToolsOpen && (
+                  <div className="absolute end-0 top-full mt-2 w-52 bg-white rounded-2xl shadow-xl border border-slate-200 py-2 z-50">
+                    <button
+                      onClick={() => {
+                        onOpenScanner();
+                        setMobileToolsOpen(false);
+                      }}
+                      className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 transition"
+                    >
+                      <Barcode className="w-4 h-4 text-indigo-600" />
+                      {t('scan_barcode')}
+                    </button>
+                    <button
+                      onClick={() => {
+                        onOpenSchema();
+                        setMobileToolsOpen(false);
+                      }}
+                      className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 transition"
+                    >
+                      <Database className="w-4 h-4 text-indigo-600" />
+                      SQL Schema
+                    </button>
+                    <div className="border-t border-slate-100 my-1.5" />
+                    <div className="px-4 py-2 flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-slate-500 flex items-center gap-1.5">
+                        <Globe className="w-3.5 h-3.5 text-slate-400" />
+                        Language
+                      </span>
+                      <LanguageToggle compact />
+                    </div>
                   </div>
-                </div>
-              )}
-            </div>
+                )}
+              </div>
+            )}
           </div>
 
         </div>
@@ -366,31 +379,33 @@ export const Header: React.FC<HeaderProps> = ({
                 ))}
               </div>
 
-              {/* Shop Tools */}
-              <div className="pt-5 border-t border-slate-200">
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    onClick={() => {
-                      onOpenScanner();
-                      setMobileMenuOpen(false);
-                    }}
-                    className="flex flex-col items-center gap-1.5 px-3 py-3 rounded-2xl bg-white border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-100 transition"
-                  >
-                    <Barcode className="w-5 h-5 text-indigo-600" />
-                    {t('scan_barcode')}
-                  </button>
-                  <button
-                    onClick={() => {
-                      onOpenSchema();
-                      setMobileMenuOpen(false);
-                    }}
-                    className="flex flex-col items-center gap-1.5 px-3 py-3 rounded-2xl bg-white border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-100 transition"
-                  >
-                    <Database className="w-5 h-5 text-indigo-600" />
-                    SQL Schema
-                  </button>
+              {/* Shop Tools — hidden for platform admin */}
+              {user.role !== 'admin' && (
+                <div className="pt-5 border-t border-slate-200">
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      onClick={() => {
+                        onOpenScanner();
+                        setMobileMenuOpen(false);
+                      }}
+                      className="flex flex-col items-center gap-1.5 px-3 py-3 rounded-2xl bg-white border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-100 transition"
+                    >
+                      <Barcode className="w-5 h-5 text-indigo-600" />
+                      {t('scan_barcode')}
+                    </button>
+                    <button
+                      onClick={() => {
+                        onOpenSchema();
+                        setMobileMenuOpen(false);
+                      }}
+                      className="flex flex-col items-center gap-1.5 px-3 py-3 rounded-2xl bg-white border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-100 transition"
+                    >
+                      <Database className="w-5 h-5 text-indigo-600" />
+                      SQL Schema
+                    </button>
+                  </div>
                 </div>
-              </div>
+              )}
 
               {/* Language */}
               <div className="pt-5 border-t border-slate-200 flex items-center justify-between gap-3">

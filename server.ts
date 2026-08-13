@@ -55,25 +55,16 @@ function adminOnlyMiddleware(req: AuthenticatedRequest, res: Response, next: Nex
 // ==========================================
 
 // 1. REGISTER SHOP & OWNER
+// Self-registration is disabled — access is restricted exclusively to the
+// platform owner. Shop & owner accounts are created by the platform owner
+// from the admin dashboard ("Manage Stores & Owners").
 app.post('/api/register', async (req: Request, res: Response) => {
-  try {
-    const { shop_name, full_name, email, password } = req.body;
-    if (!shop_name || !full_name || !email || !password) {
-      return res.status(400).json({ error: 'All fields (shop_name, full_name, email, password) are required.' });
-    }
-
-    if (password.length < 6) {
-      return res.status(400).json({ error: 'Password must be at least 6 characters long.' });
-    }
-
-    const result = await db.registerShop(shop_name.trim(), full_name.trim(), email.trim(), password);
-    return res.json(result);
-  } catch (err: any) {
-    return res.status(400).json({ error: err.message || 'Registration failed.' });
-  }
+  return res.status(403).json({
+    error: 'Self-registration is disabled. Please contact the platform owner to request a shop account.',
+  });
 });
 
-// 2. LOGIN
+// 2. LOGIN — restricted exclusively to the platform owner's account
 app.post('/api/login', async (req: Request, res: Response) => {
   console.log("🔥 /api/login endpoint called");
   console.log("Request body:", req.body);
@@ -95,6 +86,14 @@ app.post('/api/login', async (req: Request, res: Response) => {
     if (!result) {
       console.log("❌ Login failed");
       return res.status(401).json({ error: 'Invalid email address or password.' });
+    }
+
+    // Restrict login to the platform owner (admin) account only.
+    if (result.user.role !== 'admin') {
+      console.log("❌ Login blocked: only the platform owner may log in.");
+      return res.status(403).json({
+        error: 'Access is restricted to the platform owner. Please contact the platform owner if you need access.',
+      });
     }
 
     console.log("✅ Login successful");
