@@ -173,6 +173,23 @@ export const translations = {
     schema_download: 'تحميل schema.sql',
     copy_sql: 'نسخ كود SQL',
     copied: 'تم النسخ!',
+    
+    // Business Type
+    business_type: 'نوع المحل',
+    business_type_desc: 'اختر نوع محلك لتخصيص الإعدادات والفئات الافتراضية',
+    business_type_cafe: 'مقهى',
+    business_type_restaurant: 'مطعم',
+    business_type_retail: 'متجر بيع',
+    business_type_pharmacy: 'صيدلية',
+    
+    // Empty States & Onboarding
+    empty_products: 'لا توجد منتجات بعد. أضف أول منتج لديك للبدء',
+    empty_categories: 'لا توجد فئات بعد. أنشئ فئتك الأولى لتنظيم المنتجات',
+    empty_sales: 'لم تسجل مبيعات بعد. ابدأ بأول عملية بيع من شاشة نقطة البيع',
+    empty_movements: 'لم تسجل حركات مخزون بعد. سجل حركات عند التزويد أو البيع',
+    no_data_available: 'لا توجد بيانات متاحة',
+    start_onboarding: 'ابدأ الآن',
+    get_started: 'فلنبدأ تشغيل محلك!',
   },
   
   fr: {
@@ -335,6 +352,23 @@ export const translations = {
     schema_download: 'Télécharger schema.sql',
     copy_sql: 'Copier le code SQL',
     copied: 'Copié !',
+    
+    // Business Type
+    business_type: 'Type de Magasin',
+    business_type_desc: 'Sélectionnez votre type de magasin pour personnaliser les paramètres et catégories par défaut',
+    business_type_cafe: 'Café',
+    business_type_restaurant: 'Restaurant',
+    business_type_retail: 'Boutique de Vente',
+    business_type_pharmacy: 'Pharmacie',
+    
+    // Empty States & Onboarding
+    empty_products: 'Aucun produit pour le moment. Ajoutez votre premier produit pour commencer',
+    empty_categories: 'Aucune catégorie. Créez votre première catégorie pour organiser les produits',
+    empty_sales: 'Aucune vente enregistrée. Commencez votre première vente depuis l\'écran POS',
+    empty_movements: 'Aucun mouvement de stock. Enregistrez les mouvements lors du réapprovisionnement ou de la vente',
+    no_data_available: 'Aucune donnée disponible',
+    start_onboarding: 'Commencer',
+    get_started: 'Commençons par votre magasin !',
   },
   
   en: {
@@ -497,6 +531,23 @@ export const translations = {
     schema_download: 'Download schema.sql',
     copy_sql: 'Copy SQL Code',
     copied: 'Copied!',
+    
+    // Business Type
+    business_type: 'Business Type',
+    business_type_desc: 'Select your business type to customize settings and default categories',
+    business_type_cafe: 'Café',
+    business_type_restaurant: 'Restaurant',
+    business_type_retail: 'Retail Shop',
+    business_type_pharmacy: 'Pharmacy',
+    
+    // Empty States & Onboarding
+    empty_products: 'No products yet. Add your first product to get started',
+    empty_categories: 'No categories yet. Create your first category to organize products',
+    empty_sales: 'No sales recorded yet. Start your first sale from the POS screen',
+    empty_movements: 'No inventory movements yet. Record movements when you restock or sell',
+    no_data_available: 'No data available',
+    start_onboarding: 'Get Started',
+    get_started: 'Let\'s get started with your shop!',
   }
 };
 

@@ -72,6 +72,7 @@ CREATE TABLE IF NOT EXISTS `shops` (
   `name` VARCHAR(255) NOT NULL,
   `logo_url` VARCHAR(500) DEFAULT NULL,
   `currency` VARCHAR(10) NOT NULL DEFAULT 'MAD',
+  `business_type` VARCHAR(50) DEFAULT 'retail',
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   FOREIGN KEY (`owner_id`) REFERENCES `users` (`id`) ON DELETE CASCADE

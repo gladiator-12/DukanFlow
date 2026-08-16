@@ -10,6 +10,8 @@ export type PaymentMethod = 'cash' | 'card' | 'credit';
 
 export type SaleStatus = 'completed' | 'refunded' | 'cancelled';
 
+export type BusinessType = 'cafe' | 'restaurant' | 'retail' | 'pharmacy';
+
 export interface User {
   id: string;
   shop_id: string | null;
@@ -25,6 +27,7 @@ export interface Shop {
   name: string;
   logo_url?: string | null;
   currency: string;
+  business_type?: BusinessType | null;
   created_at: string;
 }
 

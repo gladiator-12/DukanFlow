@@ -56,6 +56,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ token, language, onSession
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [shopName, setShopName] = useState('');
   const [currency, setCurrency] = useState('MAD');
+  const [businessType, setBusinessType] = useState('retail');
   const [ownerName, setOwnerName] = useState('');
   const [ownerEmail, setOwnerEmail] = useState('');
   const [ownerPassword, setOwnerPassword] = useState('');
@@ -107,6 +108,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ token, language, onSession
         },
         body: JSON.stringify({
           shop_name: shopName,
+          business_type: businessType,
           currency,
           owner_full_name: ownerName,
           owner_email: ownerEmail,
@@ -120,6 +122,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ token, language, onSession
       setSuccessMsg(`تم إنشاء المحل "${shopName}" وحساب المالك (${ownerEmail}) بنجاح!`);
       setShowCreateModal(false);
       setShopName('');
+      setBusinessType('retail');
       setOwnerName('');
       setOwnerEmail('');
       setOwnerPassword('');
@@ -506,6 +509,23 @@ export const AdminView: React.FC<AdminViewProps> = ({ token, language, onSession
                       <option value="EUR">EUR (€)</option>
                     </select>
                   </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                    {t('business_type')} *
+                  </label>
+                  <select
+                    value={businessType}
+                    onChange={(e) => setBusinessType(e.target.value)}
+                    className="w-full bg-white border border-slate-200 rounded-xl py-2 px-3 text-slate-900 text-xs font-bold focus:outline-none focus:border-purple-600 transition"
+                  >
+                    <option value="cafe">{t('business_type_cafe')}</option>
+                    <option value="restaurant">{t('business_type_restaurant')}</option>
+                    <option value="retail">{t('business_type_retail')}</option>
+                    <option value="pharmacy">{t('business_type_pharmacy')}</option>
+                  </select>
+                  <p className="text-[10px] text-slate-500 mt-1">{t('business_type_desc')}</p>
                 </div>
               </div>
 

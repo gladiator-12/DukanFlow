@@ -1282,7 +1282,7 @@ private getNextInvoiceNumber(shopId: string): string {
     };
   }
 
-  async adminCreateShopAndOwner(data: { shop_name: string; currency?: string; owner_full_name: string; owner_email: string; owner_password: string }) {
+  async adminCreateShopAndOwner(data: { shop_name: string; currency?: string; business_type?: string; owner_full_name: string; owner_email: string; owner_password: string }) {
     // Check MySQL database for existing email
     const [existingRows] = await pool.query(
       `SELECT id FROM users WHERE email = ? LIMIT 1`,
@@ -1304,6 +1304,7 @@ private getNextInvoiceNumber(shopId: string): string {
       owner_id: userId,
       name: data.shop_name.trim(),
       currency: data.currency || 'MAD',
+      business_type: (data.business_type as any) || 'retail',
       created_at: new Date().toISOString(),
     };
 
@@ -1330,8 +1331,8 @@ private getNextInvoiceNumber(shopId: string): string {
 
       // 2. Insert shop
       await connection.query(
-        `INSERT INTO shops (id, owner_id, name, currency, created_at) VALUES (?, ?, ?, ?, ?)`,
-        [shopId, userId, data.shop_name.trim(), data.currency || 'MAD', new Date()]
+        `INSERT INTO shops (id, owner_id, name, currency, business_type, created_at) VALUES (?, ?, ?, ?, ?, ?)`,
+        [shopId, userId, data.shop_name.trim(), data.currency || 'MAD', data.business_type || 'retail', new Date()]
       );
 
       // 3. Update user's shop_id

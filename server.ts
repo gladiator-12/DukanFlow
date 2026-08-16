@@ -152,7 +152,7 @@ app.get('/api/admin/overview', authMiddleware, adminOnlyMiddleware, async (req: 
 // ADMIN CREATE NEW SHOP & OWNER ACCOUNT
 app.post('/api/admin/shops', authMiddleware, adminOnlyMiddleware, async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const { shop_name, currency, owner_full_name, owner_email, owner_password } = req.body;
+    const { shop_name, currency, business_type, owner_full_name, owner_email, owner_password } = req.body;
     if (!shop_name || !owner_full_name || !owner_email || !owner_password) {
       return res.status(400).json({ error: 'جميع الحقول مطلوبة: اسم المحل، اسم المالك، البريد، وكلمة السر.' });
     }
@@ -163,6 +163,7 @@ app.post('/api/admin/shops', authMiddleware, adminOnlyMiddleware, async (req: Au
     const result = await db.adminCreateShopAndOwner({
       shop_name,
       currency,
+      business_type,
       owner_full_name,
       owner_email,
       owner_password,

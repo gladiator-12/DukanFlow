@@ -91,6 +91,9 @@ export default function App() {
         setShop(data.shop);
         if (data.user.role === 'admin') {
           setActiveTab('admin');
+        } else {
+          // Store owners land on POS (New Sale Entry) screen
+          setActiveTab('pos');
         }
       })
       .catch(() => {
@@ -195,7 +198,8 @@ export default function App() {
     if (data.user.role === 'admin') {
       setActiveTab('admin');
     } else {
-      setActiveTab('dashboard');
+      // Store owners go directly to POS (New Sale Entry) instead of dashboard
+      setActiveTab('pos');
     }
   };
 
