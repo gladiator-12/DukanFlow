@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { Tags, Plus, Trash2, ShieldAlert } from 'lucide-react';
-import { Category, User, Language } from '../types';
+import { Category, User, Language, BusinessType } from '../types';
 import { getTranslation } from '../i18n';
 
 interface CategoriesModalProps {
   categories: Category[];
   user: User;
   language: Language;
+  businessType?: BusinessType | null;
   onAddCategory: (name: string) => Promise<void>;
   onDeleteCategory: (id: string) => Promise<void>;
 }
@@ -15,10 +16,44 @@ export const CategoriesModal: React.FC<CategoriesModalProps> = ({
   categories,
   user,
   language,
+  businessType = 'retail',
   onAddCategory,
   onDeleteCategory,
 }) => {
   const t = (key: Parameters<typeof getTranslation>[1]) => getTranslation(language, key);
+
+  const typeMeta: Record<BusinessType, { heading: string; subtitle: string; accent: string; badge: string; placeholder: string }> = {
+    cafe: {
+      heading: language === 'ar' ? 'تنظيم فئات المقهى' : language === 'fr' ? 'Catégories café' : 'Café categories',
+      subtitle: language === 'ar' ? 'قهوة، حلويات، وجاهز للخدمة' : language === 'fr' ? 'Boissons, pâtisseries et menu café' : 'Coffee, pastries, and service-ready items',
+      accent: 'bg-amber-50 border-amber-200 text-amber-800',
+      badge: 'bg-amber-500 text-white',
+      placeholder: language === 'ar' ? 'مثال: قهوة ساخنة' : language === 'fr' ? 'Ex: boissons chaudes' : 'Example: hot drinks',
+    },
+    restaurant: {
+      heading: language === 'ar' ? 'تنظيم فئات المطعم' : language === 'fr' ? 'Catégories restaurant' : 'Restaurant categories',
+      subtitle: language === 'ar' ? 'مقبلات، أطباق، وحلويات' : language === 'fr' ? 'Entrées, plats et desserts' : 'Starters, dishes, and desserts',
+      accent: 'bg-rose-50 border-rose-200 text-rose-800',
+      badge: 'bg-rose-500 text-white',
+      placeholder: language === 'ar' ? 'مثال: أطباق رئيسية' : language === 'fr' ? 'Ex: plats chauds' : 'Example: mains',
+    },
+    retail: {
+      heading: language === 'ar' ? 'تنظيم فئات المتجر' : language === 'fr' ? 'Catégories boutique' : 'Store categories',
+      subtitle: language === 'ar' ? 'تجميع المنتجات حسب الأقسام' : language === 'fr' ? 'Organisation par sections et collections' : 'Group products by sections and collections',
+      accent: 'bg-indigo-50 border-indigo-200 text-indigo-800',
+      badge: 'bg-indigo-500 text-white',
+      placeholder: language === 'ar' ? 'مثال: ملابس' : language === 'fr' ? 'Ex: vêtements' : 'Example: apparel',
+    },
+    pharmacy: {
+      heading: language === 'ar' ? 'تنظيم فئات الصيدلية' : language === 'fr' ? 'Catégories pharmacie' : 'Pharmacy categories',
+      subtitle: language === 'ar' ? 'أدوية، عناية، ومكملات' : language === 'fr' ? 'Médicaments, soins et bien-être' : 'Medicine, care, and wellness',
+      accent: 'bg-emerald-50 border-emerald-200 text-emerald-800',
+      badge: 'bg-emerald-500 text-white',
+      placeholder: language === 'ar' ? 'مثال: أدوية أساسية' : language === 'fr' ? 'Ex: santé générale' : 'Example: wellness',
+    },
+  };
+
+  const meta = typeMeta[businessType] || typeMeta.retail;
 
   const [newCatName, setNewCatName] = useState('');
   const [loading, setLoading] = useState(false);
@@ -46,16 +81,17 @@ export const CategoriesModal: React.FC<CategoriesModalProps> = ({
     <div className="space-y-6 max-w-3xl mx-auto">
       
       {/* Header */}
-      <div className="bg-white p-6 rounded-[2rem] border border-slate-200 shadow-sm flex items-center justify-between">
+      <div className={`p-5 rounded-[2rem] border ${meta.accent} shadow-sm flex items-center justify-between` }>
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-indigo-50 flex items-center justify-center text-indigo-600">
+          <div className={`w-10 h-10 rounded-2xl ${meta.badge} flex items-center justify-center`}>
             <Tags className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-xl font-black text-slate-900">{t('categories')}</h2>
-            <p className="text-xs text-slate-500 font-medium">تصنيف المنتجات يسهل عمليات البحث والجرد الفعال</p>
+            <h2 className="text-xl font-black text-slate-900">{meta.heading}</h2>
+            <p className="text-xs text-slate-600 font-medium">{meta.subtitle}</p>
           </div>
         </div>
+        <span className={`px-3 py-1 rounded-full text-[10px] font-bold ${meta.badge}`}>{businessType}</span>
       </div>
 
       {!isOwner && (
@@ -82,7 +118,7 @@ export const CategoriesModal: React.FC<CategoriesModalProps> = ({
               required
               value={newCatName}
               onChange={(e) => setNewCatName(e.target.value)}
-              placeholder="مثال: مستحضرات التجميل"
+              placeholder={meta.placeholder}
               className="flex-1 bg-slate-50 border border-slate-200 rounded-xl py-2 px-3.5 text-slate-900 placeholder-slate-400 text-xs font-medium focus:outline-none focus:border-indigo-600 focus:bg-white transition"
             />
             <button

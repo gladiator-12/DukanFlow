@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Search, Plus, Edit2, Trash2, ArrowUpRight, Barcode, Download, AlertTriangle, ShieldAlert, Filter, RefreshCw, CheckCircle2, Package } from 'lucide-react';
-import { Product, Category, User, Language } from '../types';
+import { Product, Category, User, Language, BusinessType } from '../types';
 import { getTranslation } from '../i18n';
 
 interface ProductsListProps {
@@ -8,6 +8,7 @@ interface ProductsListProps {
   categories: Category[];
   user: User;
   language: Language;
+  businessType?: BusinessType | null;
   onAddProduct: () => void;
   onEditProduct: (product: Product) => void;
   onDeleteProduct: (productId: string) => void;
@@ -25,6 +26,7 @@ export const ProductsList: React.FC<ProductsListProps> = ({
   categories,
   user,
   language,
+  businessType = 'retail',
   onAddProduct,
   onEditProduct,
   onDeleteProduct,
@@ -38,8 +40,44 @@ export const ProductsList: React.FC<ProductsListProps> = ({
 }) => {
   const t = (key: Parameters<typeof getTranslation>[1]) => getTranslation(language, key);
 
+  const typeMeta: Record<BusinessType, { title: string; subtitle: string; accent: string; pill: string }> = {
+    cafe: {
+      title: language === 'ar' ? 'قائمة المشروبات والمنتجات' : language === 'fr' ? 'Menu café' : 'Café menu',
+      subtitle: language === 'ar' ? 'قهوة، حلويات، وجاهز للبيع' : language === 'fr' ? 'Boissons, pâtisseries et articles prêts à vendre' : 'Coffee, pastries, and ready-to-sell items',
+      accent: 'bg-amber-50 border-amber-200 text-amber-800',
+      pill: 'bg-amber-500 text-white',
+    },
+    restaurant: {
+      title: language === 'ar' ? 'قائمة الطعام' : language === 'fr' ? 'Menu restaurant' : 'Restaurant menu',
+      subtitle: language === 'ar' ? 'أطباق، مقبلات، ومنتجات جاهزة' : language === 'fr' ? 'Plats, entrées et articles de cuisine' : 'Meals, starters, and kitchen items',
+      accent: 'bg-rose-50 border-rose-200 text-rose-800',
+      pill: 'bg-rose-500 text-white',
+    },
+    retail: {
+      title: language === 'ar' ? 'كتالوج المتجر' : language === 'fr' ? 'Catalogue boutique' : 'Store catalog',
+      subtitle: language === 'ar' ? 'منتجات البيع اليومي حسب الفئة' : language === 'fr' ? 'Produits du magasin par catégorie' : 'Products grouped by category',
+      accent: 'bg-indigo-50 border-indigo-200 text-indigo-800',
+      pill: 'bg-indigo-500 text-white',
+    },
+    pharmacy: {
+      title: language === 'ar' ? 'كتالوج الصيدلية' : language === 'fr' ? 'Catalogue pharmacie' : 'Pharmacy catalog',
+      subtitle: language === 'ar' ? 'أدوية، عناية، ومستلزمات صحية' : language === 'fr' ? 'Médicaments, soins et produits de santé' : 'Medicine, care, and health essentials',
+      accent: 'bg-emerald-50 border-emerald-200 text-emerald-800',
+      pill: 'bg-emerald-500 text-white',
+    },
+  };
+
+  const meta = typeMeta[businessType] || typeMeta.retail;
+
   return (
     <div className="space-y-6">
+      <div className={`p-4 rounded-[1.5rem] border ${meta.accent} flex items-center justify-between gap-3`}>
+        <div>
+          <div className="text-[10px] font-bold uppercase tracking-[0.18em] opacity-75">{meta.title}</div>
+          <div className="text-xs mt-1 font-medium opacity-90">{meta.subtitle}</div>
+        </div>
+        <span className={`px-3 py-1 rounded-full text-[10px] font-bold ${meta.pill}`}>{businessType}</span>
+      </div>
       
       {/* Top Controls Bar */}
       <div className="bg-white p-5 rounded-[2rem] border border-slate-200 shadow-sm flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">

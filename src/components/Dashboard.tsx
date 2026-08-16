@@ -1,6 +1,6 @@
 import React from 'react';
 import { Package, AlertTriangle, Coins, TrendingUp, ShoppingBag, ArrowUpRight, ArrowDownRight, Clock, Plus, Barcode } from 'lucide-react';
-import { DashboardStats, Language, User } from '../types';
+import { DashboardStats, Language, User, BusinessType } from '../types';
 import { getTranslation } from '../i18n';
 import { MonthlyTrafficChart } from './MonthlyTrafficChart';
 
@@ -8,6 +8,7 @@ interface DashboardProps {
   stats: DashboardStats;
   language: Language;
   user: User;
+  businessType?: BusinessType | null;
   currency?: string;
   onNavigate: (tab: string) => void;
   onOpenRestock: () => void;
@@ -19,6 +20,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   stats,
   language,
   user,
+  businessType = 'retail',
   currency = 'MAD',
   onNavigate,
   onOpenRestock,
@@ -26,8 +28,35 @@ export const Dashboard: React.FC<DashboardProps> = ({
   onOpenScanner,
 }) => {
   const t = (key: Parameters<typeof getTranslation>[1]) => getTranslation(language, key);
-  
-  // Check if this is a new/empty store for onboarding
+
+  const businessTypeMeta: Record<BusinessType, { label: string; subtitle: string; primary: string; focus: string[] }> = {
+    cafe: {
+      label: language === 'ar' ? 'مقهى' : language === 'fr' ? 'Café' : 'Café',
+      subtitle: language === 'ar' ? 'قهوة، حلويات، ومشروبات ساخنة' : language === 'fr' ? 'Café, pâtisseries et boissons chaudes' : 'Coffee, pastries, and hot drinks',
+      primary: language === 'ar' ? 'مخزون المقهى' : language === 'fr' ? 'Gestion café' : 'Café operations',
+      focus: ['قهوة', 'حلويات', 'مشروبات', 'سندويشات'],
+    },
+    restaurant: {
+      label: language === 'ar' ? 'مطعم' : language === 'fr' ? 'Restaurant' : 'Restaurant',
+      subtitle: language === 'ar' ? 'أطباق، مقبلات، ومبيعات الخدمة السريعة' : language === 'fr' ? 'Plats, entrées et service rapide' : 'Meals, starters, and quick service',
+      primary: language === 'ar' ? 'لوحة مطعم' : language === 'fr' ? 'Tableau restaurant' : 'Restaurant dashboard',
+      focus: ['مشروبات', 'طبق رئيسي', 'مقبلات', 'حلويات'],
+    },
+    retail: {
+      label: language === 'ar' ? 'متجر بيع' : language === 'fr' ? 'Boutique' : 'Retail store',
+      subtitle: language === 'ar' ? 'منتجات متنوعة وسوق يومي' : language === 'fr' ? 'Produits variés et ventes quotidiennes' : 'Mixed products and daily sales',
+      primary: language === 'ar' ? 'لوحة المتجر' : language === 'fr' ? 'Tableau boutique' : 'Retail dashboard',
+      focus: ['ملابس', 'إلكترونيات', 'تجميل', 'منزل'],
+    },
+    pharmacy: {
+      label: language === 'ar' ? 'صيدلية' : language === 'fr' ? 'Pharmacie' : 'Pharmacy',
+      subtitle: language === 'ar' ? 'أدوية، عناية، ومستلزمات صحية' : language === 'fr' ? 'Médicaments, soins et produits de santé' : 'Medicine, care, and wellness items',
+      primary: language === 'ar' ? 'لوحة الصيدلية' : language === 'fr' ? 'Tableau pharmacie' : 'Pharmacy dashboard',
+      focus: ['أدوية', 'عناية', 'مستلزمات', 'مكملات'],
+    },
+  };
+
+  const typeMeta = businessTypeMeta[businessType] || businessTypeMeta.retail;
   const isNewStore = stats.total_products === 0;
 
   return (
@@ -39,9 +68,12 @@ export const Dashboard: React.FC<DashboardProps> = ({
         {/* Main Bento Hero Overview Card */}
         <div className="lg:col-span-8 bg-gradient-to-br from-slate-900 to-slate-800 rounded-2xl p-6 sm:p-7 relative overflow-hidden flex flex-col justify-between shadow-lg text-white">
           <div className="z-10">
-            <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center justify-between mb-3 gap-2 flex-wrap">
               <span className="inline-block px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-300 text-[10px] font-bold uppercase tracking-widest border border-indigo-500/30">
                 {user.role === 'owner' ? t('owner') : t('employee')}
+              </span>
+              <span className="inline-block px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-200 text-[10px] font-bold uppercase tracking-widest border border-emerald-500/30">
+                {typeMeta.label}
               </span>
             </div>
             
@@ -53,16 +85,12 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 : `Welcome, ${user.full_name}`}
             </h2>
             <p className="text-slate-300 text-xs sm:text-sm mt-2 max-w-xl font-medium">
-              {language === 'ar'
-                ? 'إدارة منتجاتك ومخزونك، معالجة المبيعات، ومراقبة الأداء المالي'
-                : language === 'fr'
-                ? 'Gérez vos produits, stocks, ventes et suivi financier'
-                : 'Manage your inventory, process sales, and track your business metrics'}
+              {typeMeta.primary} • {typeMeta.subtitle}
             </p>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 mt-6 pt-6 border-t border-slate-700 z-10">
-            <div className="flex gap-6">
+            <div className="flex gap-6 flex-wrap">
               <div>
                 <p className="text-slate-400 text-[11px] font-semibold uppercase tracking-wider">
                   {language === 'ar' ? 'قيمة المخزون' : language === 'fr' ? 'Valeur du Stock' : 'Inventory Value'}
@@ -80,6 +108,15 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 <div className="text-xl sm:text-2xl font-bold text-emerald-300 tracking-tight mt-0.5">
                   +{stats.total_estimated_profit.toLocaleString()}
                   <span className="text-xs font-normal text-slate-300 ml-1">{currency}</span>
+                </div>
+              </div>
+
+              <div>
+                <p className="text-slate-400 text-[11px] font-semibold uppercase tracking-wider">
+                  {language === 'ar' ? 'الفئات' : language === 'fr' ? 'Catégories' : 'Categories'}
+                </p>
+                <div className="text-xs sm:text-sm font-semibold text-slate-200 tracking-tight mt-0.5">
+                  {typeMeta.focus.join(' • ')}
                 </div>
               </div>
             </div>

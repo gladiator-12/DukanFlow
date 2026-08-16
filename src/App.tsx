@@ -405,6 +405,7 @@ export default function App() {
             stats={stats}
             language={language}
             user={user}
+            businessType={shop?.business_type || 'retail'}
             currency={shop?.currency || 'MAD'}
             onNavigate={setActiveTab}
             onOpenRestock={() => {
@@ -447,6 +448,7 @@ export default function App() {
             categories={categories}
             user={user}
             language={language}
+            businessType={shop?.business_type || 'retail'}
             onAddProduct={() => {
               setEditingProduct(null);
               setIsProductModalOpen(true);
@@ -482,6 +484,7 @@ export default function App() {
             categories={categories}
             user={user}
             language={language}
+            businessType={shop?.business_type || 'retail'}
             onAddCategory={handleAddCategory}
             onDeleteCategory={handleDeleteCategory}
           />
