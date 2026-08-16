@@ -33,6 +33,50 @@ CREATE TABLE IF NOT EXISTS \`categories\` (
   PRIMARY KEY (\`id\`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS \`suppliers\` (
+  \`id\` CHAR(36) NOT NULL,
+  \`name\` VARCHAR(255) NOT NULL,
+  \`company_name\` VARCHAR(255) DEFAULT NULL,
+  \`phone\` VARCHAR(50) DEFAULT NULL,
+  \`email\` VARCHAR(255) DEFAULT NULL,
+  \`note\` TEXT DEFAULT NULL,
+  \`created_at\` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (\`id\`),
+  INDEX \`idx_suppliers_name\` (\`name\`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS \`purchases\` (
+  \`id\` CHAR(36) NOT NULL,
+  \`supplier_id\` CHAR(36) DEFAULT NULL,
+  \`invoice_number\` VARCHAR(80) NOT NULL,
+  \`total_cost\` DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+  \`tax\` DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+  \`shipping\` DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+  \`net_total\` DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+  \`paid_amount\` DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+  \`status\` ENUM('draft', 'completed', 'partial', 'cancelled') NOT NULL DEFAULT 'completed',
+  \`note\` TEXT DEFAULT NULL,
+  \`created_at\` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (\`id\`),
+  INDEX \`idx_purchases_supplier_id\` (\`supplier_id\`),
+  FOREIGN KEY (\`supplier_id\`) REFERENCES \`suppliers\` (\`id\`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS \`purchase_items\` (
+  \`id\` CHAR(36) NOT NULL,
+  \`purchase_id\` CHAR(36) NOT NULL,
+  \`product_id\` CHAR(36) DEFAULT NULL,
+  \`product_name\` VARCHAR(200) NOT NULL,
+  \`quantity\` INT NOT NULL,
+  \`unit_cost\` DECIMAL(12,2) NOT NULL,
+  \`line_total\` DECIMAL(12,2) NOT NULL,
+  PRIMARY KEY (\`id\`),
+  INDEX \`idx_purchase_items_purchase_id\` (\`purchase_id\`),
+  INDEX \`idx_purchase_items_product_id\` (\`product_id\`),
+  FOREIGN KEY (\`purchase_id\`) REFERENCES \`purchases\` (\`id\`) ON DELETE CASCADE,
+  FOREIGN KEY (\`product_id\`) REFERENCES \`products\` (\`id\`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS \`products\` (
   \`id\` CHAR(36) NOT NULL,
   \`category_id\` CHAR(36) DEFAULT NULL,
@@ -56,7 +100,7 @@ CREATE TABLE IF NOT EXISTS \`inventory_movements\` (
   \`id\` CHAR(36) NOT NULL,
   \`product_id\` CHAR(36) NOT NULL,
   \`employee_id\` CHAR(36) DEFAULT NULL,
-  \`type\` ENUM('sale', 'restock', 'adjustment', 'archive') NOT NULL,
+  \`type\` ENUM('sale', 'restock', 'adjustment', 'archive', 'purchase') NOT NULL,
   \`quantity_change\` INT NOT NULL,
   \`note\` TEXT DEFAULT NULL,
   \`created_at\` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,

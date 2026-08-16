@@ -37,35 +37,38 @@ class ShopDatabaseManager {
   /**
    * Create a dedicated database for a new shop and initialize its schema.
    */
-  async createShopDatabase(shopId: string, ownerId: string, ownerFullName: string, ownerEmail: string, ownerPasswordHash: string): Promise<void> {
+  async createShopDatabase(shopId: string, ownerId: string, ownerFullName: string, ownerEmail: string, ownerPasswordHash: string, businessType: string = 'retail'): Promise<void> {
     const dbName = getShopDatabaseName(shopId);
     const connection = await this.adminPool.getConnection();
 
     try {
-      // 1. Create the database
       await connection.query(
         `CREATE DATABASE IF NOT EXISTS \`${dbName}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`
       );
-
-      // 2. Use the new database
       await connection.query(`USE \`${dbName}\``);
-
-      // 3. Execute the full schema (all CREATE TABLE statements at once)
       await connection.query(SHOP_DB_SCHEMA);
 
-      // 4. Insert the shop owner as the first employee (role: owner)
       await connection.query(
         `INSERT INTO employees (id, full_name, email, password_hash, role, created_at) VALUES (?, ?, ?, ?, 'owner', ?)`,
         [ownerId, ownerFullName, ownerEmail, ownerPasswordHash, new Date()]
       );
 
-      // 5. Insert default category
-      await connection.query(
-        `INSERT INTO categories (id, name, created_at) VALUES (?, ?, ?)`,
-        [this.generateId('cat'), 'عام - Général', new Date()]
-      );
+      const defaultCategories = {
+        cafe: ['قهوة', 'حلويات', 'مشروبات', 'سندويشات', 'عام'],
+        restaurant: ['مشروبات', 'طبق رئيسي', 'حلويات', 'مقبلات', 'عام'],
+        retail: ['عام', 'ملابس', 'إلكترونيات', 'تجميل', 'منزل'],
+        pharmacy: ['أدوية', 'مستلزمات', 'عناية', 'مكملات', 'عام'],
+      } as Record<string, string[]>;
 
-      console.log(`✅ Created dedicated database '${dbName}' for shop ${shopId}`);
+      const categories = defaultCategories[businessType] || defaultCategories.retail;
+      for (const categoryName of categories) {
+        await connection.query(
+          `INSERT INTO categories (id, name, created_at) VALUES (?, ?, ?)`,
+          [this.generateId('cat'), categoryName, new Date()]
+        );
+      }
+
+      console.log(`✅ Created dedicated database '${dbName}' for shop ${shopId} with business type '${businessType}'`);
     } catch (err) {
       console.error(`❌ Failed to create database '${dbName}' for shop ${shopId}:`, err);
       throw err;

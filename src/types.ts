@@ -1,6 +1,6 @@
-export type Role = 'admin' | 'owner' | 'employee';
+export type Role = 'admin' | 'owner' | 'manager' | 'employee';
 
-export type MovementType = 'sale' | 'restock' | 'adjustment' | 'archive';
+export type MovementType = 'sale' | 'restock' | 'adjustment' | 'archive' | 'purchase';
 
 export type ProductStatus = 'active' | 'archived';
 
@@ -69,6 +69,44 @@ export interface InventoryMovement {
   created_at: string;
 }
 
+export interface Supplier {
+  id: string;
+  shop_id: string;
+  name: string;
+  company_name?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  note?: string | null;
+  created_at: string;
+}
+
+export interface PurchaseItem {
+  id: string;
+  purchase_id: string;
+  product_id?: string | null;
+  product_name: string;
+  quantity: number;
+  unit_cost: number;
+  line_total: number;
+}
+
+export interface Purchase {
+  id: string;
+  shop_id: string;
+  supplier_id?: string | null;
+  supplier_name?: string | null;
+  invoice_number: string;
+  total_cost: number;
+  tax: number;
+  shipping: number;
+  net_total: number;
+  paid_amount: number;
+  status: 'draft' | 'completed' | 'partial' | 'cancelled';
+  note?: string | null;
+  created_at: string;
+  items?: PurchaseItem[];
+}
+
 export interface SaleItem {
   id: string;
   sale_id: string;
@@ -118,8 +156,10 @@ export interface DashboardStats {
   total_inventory_value: number;
   total_estimated_cost: number;
   total_estimated_profit: number;
+  total_purchase_cost: number;
   total_sales_count: number;
   total_sales_revenue: number;
+  gross_profit: number;
   recent_movements: InventoryMovement[];
   low_stock_products: Product[];
   top_products: Product[];

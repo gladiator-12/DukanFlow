@@ -43,6 +43,13 @@ function ownerOnlyMiddleware(req: AuthenticatedRequest, res: Response, next: Nex
   next();
 }
 
+function ownerOrManagerMiddleware(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  if (req.user?.role !== 'owner' && req.user?.role !== 'manager' && req.user?.role !== 'admin') {
+    return res.status(403).json({ error: 'PERMISSION DENIED: This action requires Owner or Manager credentials.' });
+  }
+  next();
+}
+
 function adminOnlyMiddleware(req: AuthenticatedRequest, res: Response, next: NextFunction) {
   if (req.user?.role !== 'admin') {
     return res.status(403).json({ error: 'PERMISSION DENIED: This action requires Platform Admin credentials.' });
@@ -364,6 +371,50 @@ app.get('/api/users', authMiddleware, ownerOnlyMiddleware, async (req: Authentic
     res.json(users);
   } catch (err: any) {
     res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/suppliers', authMiddleware, ownerOrManagerMiddleware, async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const suppliers = await db.getSuppliers(req.shop!.id);
+    res.json(suppliers);
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/suppliers', authMiddleware, ownerOrManagerMiddleware, async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { name, company_name, phone, email, note } = req.body;
+    if (!name || !name.trim()) {
+      return res.status(400).json({ error: 'Supplier name is required.' });
+    }
+    const supplier = await db.addSupplier(req.shop!.id, req.user!, { name, company_name, phone, email, note });
+    res.status(201).json(supplier);
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.get('/api/purchases', authMiddleware, ownerOrManagerMiddleware, async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const purchases = await db.getPurchases(req.shop!.id);
+    res.json(purchases);
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/purchases', authMiddleware, ownerOrManagerMiddleware, async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { supplier_id, invoice_number, note, tax, shipping, items } = req.body;
+    if (!items || !Array.isArray(items) || items.length === 0) {
+      return res.status(400).json({ error: 'At least one purchase item is required.' });
+    }
+    const purchase = await db.createPurchase(req.shop!.id, req.user!, { supplier_id, invoice_number, note, tax, shipping, items });
+    res.status(201).json(purchase);
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
   }
 });
 

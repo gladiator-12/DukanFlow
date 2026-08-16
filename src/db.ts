@@ -243,7 +243,8 @@ private getNextInvoiceNumber(shopId: string): string {
         userId,
         fullName,
         email.toLowerCase(),
-        passwordHash
+        passwordHash,
+        'retail'
       );
     } catch (err) {
       console.error("❌ Failed to create shop database:", err);
@@ -351,6 +352,190 @@ private getNextInvoiceNumber(shopId: string): string {
   }
 
   // --- PRODUCTS MANAGEMENT (Per-Shop Database) ---
+  async getSuppliers(shopId: string): Promise<any[]> {
+    const shopPool = shopDatabaseManager.getShopPool(shopId);
+    const [rows] = await shopPool.query(
+      `SELECT * FROM suppliers ORDER BY created_at DESC`
+    );
+    return rows as any[];
+  }
+
+  async addSupplier(shopId: string, currentUser: User, data: { name: string; company_name?: string; phone?: string; email?: string; note?: string }): Promise<any> {
+    if (currentUser.shop_id !== shopId) throw new Error('FORBIDDEN');
+    if (currentUser.role !== 'owner' && currentUser.role !== 'manager') {
+      throw new Error('PERMISSION DENIED: Only owners or managers can manage suppliers.');
+    }
+    const shopPool = shopDatabaseManager.getShopPool(shopId);
+    const supplierId = generateId('sup');
+    await shopPool.query(
+      `INSERT INTO suppliers (id, name, company_name, phone, email, note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [supplierId, data.name.trim(), data.company_name?.trim() || null, data.phone?.trim() || null, data.email?.trim() || null, data.note?.trim() || null, new Date()]
+    );
+    const [rows] = await shopPool.query(`SELECT * FROM suppliers WHERE id = ? LIMIT 1`, [supplierId]);
+    return (rows as any[])[0];
+  }
+
+  async createPurchase(shopId: string, currentUser: User, data: {
+    supplier_id?: string | null;
+    invoice_number?: string;
+    note?: string | null;
+    tax?: number;
+    shipping?: number;
+    items: { product_id?: string | null; product_name: string; quantity: number; unit_cost: number }[]
+  }): Promise<any> {
+    if (currentUser.shop_id !== shopId) throw new Error('FORBIDDEN');
+    if (currentUser.role !== 'owner' && currentUser.role !== 'manager') {
+      throw new Error('PERMISSION DENIED: Only owners or managers can record purchases.');
+    }
+    if (!data.items || data.items.length === 0) {
+      throw new Error('Purchase must contain at least one item.');
+    }
+
+    const shopPool = shopDatabaseManager.getShopPool(shopId);
+    const purchaseId = generateId('pur');
+    const invoiceNumber = data.invoice_number || `PO-${Date.now()}`;
+    let totalCost = 0;
+
+    for (const item of data.items) {
+      const itemQty = Number(item.quantity) || 0;
+      const itemCost = Number(item.unit_cost) || 0;
+      if (itemQty <= 0 || itemCost < 0) {
+        throw new Error('Invalid purchase item quantity or unit cost.');
+      }
+      totalCost += itemQty * itemCost;
+    }
+
+    const tax = Number(data.tax) || 0;
+    const shipping = Number(data.shipping) || 0;
+    const netTotal = totalCost + tax + shipping;
+
+    await shopPool.query(
+      `INSERT INTO purchases (id, supplier_id, invoice_number, total_cost, tax, shipping, net_total, paid_amount, status, note, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 0, 'completed', ?, ?)`,
+      [purchaseId, data.supplier_id || null, invoiceNumber, totalCost, tax, shipping, netTotal, data.note || null, new Date()]
+    );
+
+    for (const item of data.items) {
+      const qty = Number(item.quantity) || 0;
+      const cost = Number(item.unit_cost) || 0;
+      const lineTotal = qty * cost;
+      const itemId = generateId('pui');
+      await shopPool.query(
+        `INSERT INTO purchase_items (id, purchase_id, product_id, product_name, quantity, unit_cost, line_total)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        [itemId, purchaseId, item.product_id || null, item.product_name.trim(), qty, cost, lineTotal]
+      );
+
+      if (item.product_id) {
+        const [prodRows] = await shopPool.query(`SELECT * FROM products WHERE id = ? LIMIT 1`, [item.product_id]);
+        const products = prodRows as any[];
+        if (products.length) {
+          const product = products[0];
+          const newQty = Number(product.quantity) + qty;
+          await shopPool.query(`UPDATE products SET quantity = ?, cost_price = ?, updated_at = ? WHERE id = ?`, [newQty, cost, new Date(), item.product_id]);
+          await this.recordInventoryMovement({
+            shop_id: shopId,
+            product_id: item.product_id,
+            user_id: currentUser.id,
+            type: 'purchase',
+            quantity_change: qty,
+            note: `شراء من مورد: ${invoiceNumber}`,
+          });
+        }
+      }
+    }
+
+    const [purchaseRows] = await shopPool.query(`SELECT * FROM purchases WHERE id = ? LIMIT 1`, [purchaseId]);
+    return (purchaseRows as any[])[0];
+  }
+
+  async getPurchases(shopId: string): Promise<any[]> {
+    const shopPool = shopDatabaseManager.getShopPool(shopId);
+    const [rows] = await shopPool.query(
+      `SELECT p.*, s.name as supplier_name FROM purchases p LEFT JOIN suppliers s ON p.supplier_id = s.id ORDER BY p.created_at DESC`
+    );
+    const results: any[] = [];
+    for (const row of rows as any[]) {
+      const [items] = await shopPool.query(`SELECT * FROM purchase_items WHERE purchase_id = ? ORDER BY product_name ASC`, [row.id]);
+      results.push({ ...row, supplier_name: row.supplier_name || 'بدون مورد', items: items as any[] });
+    }
+    return results;
+  }
+
+  async getDashboardStats(shopId: string): Promise<DashboardStats> {
+    const shopPool = shopDatabaseManager.getShopPool(shopId);
+
+    const [productRows] = await shopPool.query(`SELECT * FROM products WHERE status = 'active'`);
+    const products = productRows as any[];
+    const lowStock = products.filter((p) => Number(p.quantity) <= Number(p.low_stock_threshold));
+
+    const totalVal = products.reduce((acc, p) => acc + Number(p.price) * Number(p.quantity), 0);
+    const totalCost = products.reduce((acc, p) => acc + (Number(p.cost_price) || 0) * Number(p.quantity), 0);
+    const totalEstimatedProfit = totalVal - totalCost;
+
+    const [purchaseRows] = await shopPool.query(`SELECT COALESCE(SUM(net_total), 0) as total_purchase_cost FROM purchases`);
+    const totalPurchaseCost = Number((purchaseRows as any[])[0]?.total_purchase_cost || 0);
+
+    const [saleRows] = await shopPool.query(`SELECT * FROM sales WHERE status = 'completed'`);
+    const completedSales = saleRows as any[];
+    const totalRevenue = completedSales.reduce((acc, s) => acc + Number(s.total), 0);
+    const grossProfit = totalRevenue - totalCost;
+
+    const movements = await this.getMovements(shopId);
+    const lowStockProducts = lowStock.map((p) => this.mapProductRow(p, shopId));
+    const topProducts = [...products].sort((a, b) => Number(b.quantity) - Number(a.quantity)).slice(0, 5).map((p) => this.mapProductRow(p, shopId));
+
+    const monthNamesAr = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+    const now = new Date();
+    const monthlyTrafficMap = new Map<string, { month: string; month_name: string; year: number; revenue: number; sales_count: number; items_sold: number; profit: number }>();
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const year = d.getFullYear();
+      const monthIdx = d.getMonth();
+      const key = `${year}-${String(monthIdx + 1).padStart(2, '0')}`;
+      monthlyTrafficMap.set(key, { month: key, month_name: `${monthNamesAr[monthIdx]} ${year}`, year, revenue: 0, sales_count: 0, items_sold: 0, profit: 0 });
+    }
+
+    for (const sale of completedSales) {
+      const sDate = new Date(sale.created_at);
+      const key = `${sDate.getFullYear()}-${String(sDate.getMonth() + 1).padStart(2, '0')}`;
+      if (monthlyTrafficMap.has(key)) {
+        const entry = monthlyTrafficMap.get(key)!;
+        entry.revenue += Number(sale.total);
+        entry.sales_count += 1;
+        const [saleItemRows] = await shopPool.query(`SELECT * FROM sale_items WHERE sale_id = ?`, [sale.id]);
+        const saleItems = saleItemRows as any[];
+        entry.items_sold += saleItems.reduce((sum, it) => sum + Number(it.quantity), 0);
+        let saleProfit = 0;
+        for (const item of saleItems) {
+          const prod = products.find((p) => p.id === item.product_id);
+          const cost = prod ? (Number(prod.cost_price) || 0) : 0;
+          saleProfit += (Number(item.unit_price) - cost) * Number(item.quantity);
+        }
+        if (Number(sale.discount) && Number(sale.subtotal) > 0) {
+          saleProfit -= Number(sale.discount);
+        }
+        entry.profit += Math.max(0, saleProfit);
+      }
+    }
+
+    return {
+      total_products: products.length,
+      low_stock_count: lowStock.length,
+      total_inventory_value: Math.round(totalVal * 100) / 100,
+      total_estimated_cost: Math.round(totalCost * 100) / 100,
+      total_estimated_profit: Math.round(totalEstimatedProfit * 100) / 100,
+      total_purchase_cost: Math.round(totalPurchaseCost * 100) / 100,
+      total_sales_count: completedSales.length,
+      total_sales_revenue: Math.round(totalRevenue * 100) / 100,
+      gross_profit: Math.round(grossProfit * 100) / 100,
+      recent_movements: movements.slice(0, 8),
+      low_stock_products: lowStockProducts,
+      top_products: topProducts,
+      monthly_traffic: Array.from(monthlyTrafficMap.values()).map((m) => ({ ...m, revenue: Math.round(m.revenue * 100) / 100, profit: Math.round(m.profit * 100) / 100 })),
+    };
+  }
+
   async getProducts(shopId: string, search?: string, categoryId?: string, status: ProductStatus = 'active'): Promise<Product[]> {
     const shopPool = shopDatabaseManager.getShopPool(shopId);
     let query = `
@@ -1107,115 +1292,6 @@ private getNextInvoiceNumber(shopId: string): string {
     return (await this.getSaleById(shopId, saleId))!;
   }
 
-  // --- DASHBOARD STATS (Per-Shop Database) ---
-  async getDashboardStats(shopId: string): Promise<DashboardStats> {
-    const shopPool = shopDatabaseManager.getShopPool(shopId);
-
-    // Products stats
-    const [productRows] = await shopPool.query(
-      `SELECT * FROM products WHERE status = 'active'`
-    );
-    const products = productRows as any[];
-
-    const lowStock = products.filter((p) => Number(p.quantity) <= Number(p.low_stock_threshold));
-
-    const totalVal = products.reduce((acc, p) => acc + Number(p.price) * Number(p.quantity), 0);
-    const totalCost = products.reduce((acc, p) => acc + (Number(p.cost_price) || 0) * Number(p.quantity), 0);
-    const estProfit = totalVal - totalCost;
-
-    // Movements
-    const movements = await this.getMovements(shopId);
-
-    // Sales stats
-    const [saleRows] = await shopPool.query(
-      `SELECT * FROM sales WHERE status = 'completed'`
-    );
-    const completedSales = saleRows as any[];
-    const totalRevenue = completedSales.reduce((acc, s) => acc + Number(s.total), 0);
-
-    // Top products
-    const topProducts = [...products]
-      .sort((a, b) => Number(b.quantity) - Number(a.quantity))
-      .slice(0, 5)
-      .map((p) => this.mapProductRow(p, shopId));
-
-    // Low stock products with category names
-    const lowStockProducts = lowStock.map((p) => this.mapProductRow(p, shopId));
-
-    // Calculate Monthly Traffic for the last 6 months
-    const monthNamesAr = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
-    const now = new Date();
-    const monthlyTrafficMap = new Map<string, { month: string; month_name: string; year: number; revenue: number; sales_count: number; items_sold: number; profit: number }>();
-
-    // Initialize last 6 months (including current month)
-    for (let i = 5; i >= 0; i--) {
-      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-      const year = d.getFullYear();
-      const monthIdx = d.getMonth();
-      const key = `${year}-${String(monthIdx + 1).padStart(2, '0')}`;
-      monthlyTrafficMap.set(key, {
-        month: key,
-        month_name: `${monthNamesAr[monthIdx]} ${year}`,
-        year,
-        revenue: 0,
-        sales_count: 0,
-        items_sold: 0,
-        profit: 0,
-      });
-    }
-
-    // Aggregate completed sales per month
-    for (const sale of completedSales) {
-      const sDate = new Date(sale.created_at);
-      const key = `${sDate.getFullYear()}-${String(sDate.getMonth() + 1).padStart(2, '0')}`;
-      if (monthlyTrafficMap.has(key)) {
-        const entry = monthlyTrafficMap.get(key)!;
-        entry.revenue += Number(sale.total);
-        entry.sales_count += 1;
-
-        const [saleItemRows] = await shopPool.query(
-          `SELECT * FROM sale_items WHERE sale_id = ?`,
-          [sale.id]
-        );
-        const saleItems = saleItemRows as any[];
-        const itemsQty = saleItems.reduce((sum, it) => sum + Number(it.quantity), 0);
-        entry.items_sold += itemsQty;
-
-        // Estimated profit calculation
-        let saleProfit = 0;
-        for (const item of saleItems) {
-          const prod = products.find((p) => p.id === item.product_id);
-          const cost = prod ? (Number(prod.cost_price) || 0) : 0;
-          saleProfit += (Number(item.unit_price) - cost) * Number(item.quantity);
-        }
-        if (Number(sale.discount) && Number(sale.subtotal) > 0) {
-          saleProfit -= Number(sale.discount);
-        }
-        entry.profit += Math.max(0, saleProfit);
-      }
-    }
-
-    const monthly_traffic = Array.from(monthlyTrafficMap.values()).map((m) => ({
-      ...m,
-      revenue: Math.round(m.revenue * 100) / 100,
-      profit: Math.round(m.profit * 100) / 100,
-    }));
-
-    return {
-      total_products: products.length,
-      low_stock_count: lowStock.length,
-      total_inventory_value: Math.round(totalVal * 100) / 100,
-      total_estimated_cost: Math.round(totalCost * 100) / 100,
-      total_estimated_profit: Math.round(estProfit * 100) / 100,
-      total_sales_count: completedSales.length,
-      total_sales_revenue: Math.round(totalRevenue * 100) / 100,
-      recent_movements: movements.slice(0, 8),
-      low_stock_products: lowStockProducts,
-      top_products: topProducts,
-      monthly_traffic,
-    };
-  }
-
   // --- PLATFORM ADMIN METHODS ---
   async getPlatformAdminOverview() {
     // Query shops from MySQL database (LAMPP)
@@ -1355,7 +1431,8 @@ private getNextInvoiceNumber(shopId: string): string {
       userId,
       data.owner_full_name.trim(),
       data.owner_email.trim().toLowerCase(),
-      passwordHash
+      passwordHash,
+      (data.business_type as any) || 'retail'
     );
 
     return { shop: newShop, owner: this.sanitizeUser(newOwner) };
